@@ -47,6 +47,22 @@ describe("parseSilencedetectOutput", () => {
     ]);
     expect(parseSilencedetectOutput(out)).toHaveLength(2);
   });
+
+  it("reads times ffmpeg prints in exponent notation", () => {
+    const [span] = parseSilencedetectOutput("silence_start: 1.5e-05\nsilence_end: 2.5 | silence_duration: 2.49998");
+    expect(span.startSec).toBeCloseTo(1.5e-5, 10);
+    expect(span.endSec).toBe(2.5);
+
+    // A negative exponent value is clamped to 0 like any other negative start.
+    expect(parseSilencedetectOutput("silence_start: -6.25e-05\nsilence_end: 1 | silence_duration: 1.00006")).toEqual([
+      { startSec: 0, endSec: 1 },
+    ]);
+
+    // Exponents in the end line: the start comes from end minus duration.
+    const [fromEnd] = parseSilencedetectOutput("silence_end: 3.5e-04 | silence_duration: 2.5e-04");
+    expect(fromEnd.startSec).toBeCloseTo(1e-4, 10);
+    expect(fromEnd.endSec).toBeCloseTo(3.5e-4, 10);
+  });
 });
 
 describe("planChunks", () => {
